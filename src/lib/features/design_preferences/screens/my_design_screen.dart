@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../providers/design_preferences_provider.dart';
 import '../../deposit/screens/confirm_deposit_screen.dart';
+import '../../ai_assistant/screens/price_estimate_screen.dart';
 import '../../../screens/customer_dashboard_screen.dart';
 import '../../../screens/my_slot_screen.dart';
 
@@ -77,6 +78,16 @@ class _MyDesignScreenState extends State<MyDesignScreen> {
     context.read<DesignPreferencesProvider>().updateReferenceImageUrl(
           'photo_${DateTime.now().millisecondsSinceEpoch}.jpg',
         );
+  }
+
+  // FR-09: open the AI price estimate.
+  void _goToPriceEstimate() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const PriceEstimateScreen(),
+      ),
+    );
   }
 
   void _goToConfirmScreen() {
@@ -369,6 +380,22 @@ class _MyDesignScreenState extends State<MyDesignScreen> {
             ),
 
             const SizedBox(height: 30),
+
+            SizedBox(
+              width: double.infinity,
+              height: 50,
+              child: OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: burgundy,
+                  side: const BorderSide(color: burgundy),
+                  shape: const StadiumBorder(),
+                ),
+                onPressed: _goToPriceEstimate,
+                child: const Text('Estimate price with AI'),
+              ),
+            ),
+
+            const SizedBox(height: 12),
 
             SizedBox(
               width: double.infinity,

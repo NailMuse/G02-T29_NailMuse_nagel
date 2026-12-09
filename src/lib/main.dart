@@ -11,6 +11,8 @@ import 'features/service_catalogue/providers/catalogue_provider.dart';
 import 'features/booking/providers/booking_provider.dart';
 import 'features/availability/providers/availability_provider.dart';
 import 'features/design_preferences/providers/design_preferences_provider.dart';
+import 'services/ai_service.dart';
+import 'services/openai_service.dart';
 
 // Lets the "Back to Owner" button move to another screen from anywhere.
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
@@ -39,6 +41,8 @@ class NagelApp extends StatelessWidget {
         ChangeNotifierProvider<DesignPreferencesProvider>(
           create: (_) => DesignPreferencesProvider(),
         ),
+        // The AI (FR-09). Tests can replace it with FakeAiService.
+        Provider<AiService>(create: (_) => OpenAiService()),
       ],
       child: MaterialApp(
         title: 'Nagel: Nail Business Management System',
