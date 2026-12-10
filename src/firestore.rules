@@ -1,0 +1,50 @@
+// src/firestore.rules
+// Firestore security rules for NailMuse (SDS Section 4.3).
+// Collections: users, services, appointments, inventory, reminders, ai_logs.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isOwner() {
+      return signedIn() &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'owner';
+    }
+
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isOwner());
+      allow create: if signedIn() && request.auth.uid == uid
+                    && request.resource.data.role == 'customer';
+      allow update: if signedIn() && request.auth.uid == uid
+                    && request.resource.data.role == resource.data.role;
+    }
+
+    match /services/{id}  { allow read: if true; allow write: if isOwner(); }
+    match /inventory/{id} { allow read, write: if isOwner(); }
+
+    match /appointments/{id} {
+      allow read: if signedIn() &&
+        (resource.data.customerId == request.auth.uid || isOwner());
+      allow create: if signedIn()
+        && request.resource.data.customerId == request.auth.uid
+        && request.resource.data.appointmentStatus == 'Pending'
+        && request.resource.data.depositPaid == false;
+      allow update: if isOwner() ||
+        (signedIn() && resource.data.customerId == request.auth.uid
+         && request.resource.data.depositPaid == resource.data.depositPaid
+         && request.resource.data.appointmentStatus in ['cancelled', 'Pending']);
+      allow delete: if isOwner();
+    }
+
+    match /reminders/{id} {
+      allow read: if signedIn() &&
+        (resource.data.customerId == request.auth.uid || isOwner());
+      allow write: if isOwner();
+    }
+
+    match /ai_logs/{id} {
+      allow create: if signedIn() && request.resource.data.userId == request.auth.uid;
+      allow read: if isOwner();
+    }
+  }
+}
