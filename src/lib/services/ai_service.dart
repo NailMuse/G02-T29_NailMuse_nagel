@@ -3,6 +3,9 @@
 // Screens call this class. They never call the AI API directly.
 // SDS: Section 3.3 (AiService base wrapper, FR-09).
 
+import '../models/design_request.dart';
+import '../models/design_recommendation.dart';
+
 /// Thrown when the AI cannot give an answer
 /// (no key, no internet, timeout, server error or a reply we cannot read).
 class AiException implements Exception {
@@ -54,25 +57,73 @@ class PriceEstimate {
 /// It is an abstract class so tests can use [FakeAiService].
 abstract class AiService {
   /// Returns a price range, or throws [AiException].
-  Future<PriceEstimate> estimatePrice(PriceRequest request);
+  Future<PriceEstimate> estimatePrice(
+    PriceRequest request,
+  );
+
+  /// Returns design recommendations, or throws [AiException].
+  Future<List<DesignRecommendation>>
+      generateDesignRecommendations(
+    DesignRequest request,
+  );
 }
 
 /// A fake AI for tests and demos. It never uses the internet.
 class FakeAiService implements AiService {
-  FakeAiService({this.result, this.error});
+  FakeAiService({
+    this.result,
+    this.error,
+  });
 
   final PriceEstimate? result;
   final AiException? error;
 
   @override
-  Future<PriceEstimate> estimatePrice(PriceRequest request) async {
+  Future<PriceEstimate> estimatePrice(
+    PriceRequest request,
+  ) async {
     final failure = error;
-    if (failure != null) throw failure;
+
+    if (failure != null) {
+      throw failure;
+    }
 
     return result ??
         PriceEstimate(
           min: request.basePrice,
           max: request.basePrice + 10,
         );
+  }
+
+  @override
+  Future<List<DesignRecommendation>>
+  generateDesignRecommendations(
+    DesignRequest request,
+  ) async {
+    await Future.delayed(
+      const Duration(seconds: 2),
+    );
+
+    final colour = request.colour;
+    final style = request.style;
+    final shape = request.shape;
+
+    return [
+      DesignRecommendation(
+        title: '$colour $style Design',
+        description:
+            'Recommended $style style with a $shape nail shape in $colour colour.',
+      ),
+      DesignRecommendation(
+        title: 'Elegant $colour Look',
+        description:
+            'A sophisticated $style design suitable for special occasions.',
+      ),
+      DesignRecommendation(
+        title: '$shape Glam Collection',
+        description:
+            'A trendy design matching your selected shape and style.',
+      ),
+    ];
   }
 }

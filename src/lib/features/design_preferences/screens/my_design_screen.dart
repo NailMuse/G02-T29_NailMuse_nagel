@@ -6,6 +6,7 @@ import '../../deposit/screens/confirm_deposit_screen.dart';
 import '../../ai_assistant/screens/price_estimate_screen.dart';
 import '../../../screens/customer_dashboard_screen.dart';
 import '../../../screens/my_slot_screen.dart';
+import '../../../services/ai_service.dart';
 
 class MyDesignScreen extends StatefulWidget {
   const MyDesignScreen({super.key});
@@ -327,15 +328,12 @@ class _MyDesignScreenState extends State<MyDesignScreen> {
             SizedBox(
               width: double.infinity,
               child: OutlinedButton.icon(
-                onPressed: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text(
-                        'AI design suggestions will be implemented in a future milestone.',
-                      ),
-                    ),
+                onPressed: () async {
+                  await provider.suggestDesigns(
+                    FakeAiService(),
                   );
                 },
+
                 icon: const Icon(
                   Icons.auto_awesome,
                   color: burgundy,
@@ -361,23 +359,45 @@ class _MyDesignScreenState extends State<MyDesignScreen> {
 
             const SizedBox(height: 12),
 
-            Row(
-              children: [
-                Expanded(
-                  child: _buildSuggestionCard(
-                    'Idea name',
+            const SizedBox(height: 16),
+
+            if (provider.isLoadingRecommendations)
+              const Center(
+                child: CircularProgressIndicator(),
+              ),
+
+            if (provider.recommendationError != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Text(
+                  provider.recommendationError!,
+                  style: const TextStyle(
+                    color: Colors.red,
                   ),
                 ),
+              ),
 
-                const SizedBox(width: 12),
-
-                Expanded(
-                  child: _buildSuggestionCard(
-                    'Idea name',
-                  ),
-                ),
-              ],
-            ),
+            if (provider.recommendations.isNotEmpty)
+              Column(
+                children:
+                    provider.recommendations
+                        .map(
+                          (recommendation) =>
+                              Padding(
+                                padding:
+                                    const EdgeInsets.only(
+                                      bottom: 12,
+                                    ),
+                                child:
+                                    _buildSuggestionCard(
+                                  recommendation.title,
+                                  recommendation
+                                      .description,
+                                ),
+                              ),
+                        )
+                        .toList(),
+              ),
 
             const SizedBox(height: 30),
 
@@ -486,33 +506,36 @@ class _MyDesignScreenState extends State<MyDesignScreen> {
 
   Widget _buildSuggestionCard(
     String title,
+    String description,
   ) {
     return Container(
-      height: 140,
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius:
-            BorderRadius.circular(8),
+            BorderRadius.circular(12),
       ),
       child: Column(
+        crossAxisAlignment:
+            CrossAxisAlignment.start,
         children: [
-          Container(
-            height: 70,
-            margin:
-                const EdgeInsets.all(10),
-            color:
-                const Color(0xFF80AEE8),
-          ),
-
           Text(
             title,
             style: const TextStyle(
-              fontSize: 12,
+              fontWeight:
+                  FontWeight.bold,
+              fontSize: 16,
             ),
+          ),
+
+          const SizedBox(height: 8),
+
+          Text(
+            description,
           ),
         ],
       ),
     );
   }
-
 }

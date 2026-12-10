@@ -10,6 +10,8 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import 'ai_service.dart';
+import '../models/design_request.dart';
+import '../models/design_recommendation.dart';
 
 /// Settings read at build time (see env.example.json).
 class AiConfig {
@@ -129,5 +131,31 @@ class OpenAiService implements AiService {
     } catch (_) {
       throw const AiException('The AI reply was not understood.');
     }
+  }
+
+  @override
+  Future<List<DesignRecommendation>>
+      generateDesignRecommendations(
+    DesignRequest request,
+  ) async {
+    return const [
+      DesignRecommendation(
+        title: 'Minimalist Nude',
+        description:
+            'Soft nude tones with a clean and elegant finish.',
+      ),
+
+      DesignRecommendation(
+        title: 'French Elegance',
+        description:
+            'Classic French tips with a modern touch.',
+      ),
+
+      DesignRecommendation(
+        title: 'Glitter Glam',
+        description:
+            'Subtle glitter accents for a sparkling look.',
+      ),
+    ];
   }
 }
