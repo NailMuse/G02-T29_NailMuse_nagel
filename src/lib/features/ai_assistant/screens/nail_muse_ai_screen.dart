@@ -31,6 +31,8 @@ class NailMuseAiScreen extends StatefulWidget {
 class _NailMuseAiScreenState extends State<NailMuseAiScreen> {
   final TextEditingController _controller = TextEditingController();
   final ScrollController _scroll = ScrollController();
+  bool _isLoading = false;
+  String? _errorMessage;
 
   final List<_ChatMessage> _messages = [
     _ChatMessage(
@@ -82,26 +84,78 @@ class _NailMuseAiScreenState extends State<NailMuseAiScreen> {
           'Cancel at least 48 hours before your appointment. '
           'If you cancel less than 48 hours before, the deposit is not returned.';
     }
+    if (q.contains('location') ||
+        q.contains('address') ||
+        q.contains('where')) {
+      return 'Nägel Beauty Salon is located in Kuching, Sarawak.'
+          ' Please contact Ms. Michelle (the owner) at WhatsApp $_ownerPhone for the exact address.';
+    }
+    if (q.contains('hygiene') ||
+        q.contains('clean') ||
+        q.contains('sanitize')) {
+      return 'Nägel Beauty Salon follows strict hygiene and safety standards. '
+          'All nail tools and equipment are sanitised before use to maintain cleanliness and customer safety.';
+    }
     return 'Sorry, I cannot answer this question yet. '
         'Please contact Ms. Michelle (the owner) at WhatsApp $_ownerPhone '
         'for more information.';
   }
 
-  void _send(String text) {
+  Future<void> _send(String text) async {
     final question = text.trim();
-    if (question.isEmpty) return;
+
+    if (question.isEmpty) {
+      return;
+    }
 
     setState(() {
-      _messages.add(_ChatMessage(question, fromUser: true));
-      _messages.add(_ChatMessage(_answerFor(question), fromUser: false));
+      _messages.add(
+        _ChatMessage(
+          question,
+          fromUser: true,
+        ),
+      );
+
+      _isLoading = true;
+      _errorMessage = null;
     });
+
     _controller.clear();
 
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    try {
+      await Future.delayed(
+        const Duration(seconds: 2),
+      );
+
+      final answer =
+          _answerFor(question);
+
+      setState(() {
+        _messages.add(
+          _ChatMessage(
+            answer,
+            fromUser: false,
+          ),
+        );
+      });
+    } catch (_) {
+      setState(() {
+        _errorMessage =
+            'AI service unavailable.';
+      });
+    } finally {
+      setState(() {
+        _isLoading = false;
+      });
+    }
+
+    WidgetsBinding.instance
+        .addPostFrameCallback((_) {
       if (_scroll.hasClients) {
         _scroll.animateTo(
           _scroll.position.maxScrollExtent,
-          duration: const Duration(milliseconds: 250),
+          duration:
+              const Duration(milliseconds: 250),
           curve: Curves.easeOut,
         );
       }
@@ -214,9 +268,47 @@ class _NailMuseAiScreenState extends State<NailMuseAiScreen> {
             child: ListView(
               controller: _scroll,
               padding: const EdgeInsets.all(16),
-              children: _messages.map(_bubble).toList(),
+              children: [
+                ..._messages.map(_bubble),
+
+                if (_isLoading)
+                  const Padding(
+                    padding: EdgeInsets.all(12),
+                    child: Center(
+                      child: CircularProgressIndicator(),
+                    ),
+                  ),
+              ],
             ),
           ),
+          
+          if (_errorMessage != null)
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                children: [
+                  Text(
+                    _errorMessage!,
+                    style: const TextStyle(
+                      color: Colors.red,
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () {
+                      if (_messages.isNotEmpty) {
+                        final last = _messages.last;
+
+                        if (last.fromUser) {
+                          _send(last.text);
+                        }
+                      }
+                    },
+                    child: const Text('Retry'),
+                  ),
+                ],
+              ),
+            ),
+
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Wrap(
@@ -225,6 +317,8 @@ class _NailMuseAiScreenState extends State<NailMuseAiScreen> {
                 _chip('Prices'),
                 _chip('Hours'),
                 _chip('Deposit'),
+                _chip('Location'),
+                _chip('Hygiene'),
               ],
             ),
           ),
