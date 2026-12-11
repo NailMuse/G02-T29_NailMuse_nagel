@@ -11,15 +11,28 @@ import 'package:src/features/ai_assistant/screens/price_estimate_screen.dart';
 import 'package:src/features/booking/providers/booking_provider.dart';
 import 'package:src/features/design_preferences/providers/design_preferences_provider.dart';
 import 'package:src/models/service_model.dart';
+import 'package:src/models/design_request.dart';
+import 'package:src/models/design_recommendation.dart';
 import 'package:src/services/ai_service.dart';
 
 /// An AI that answers only when the test says so.
 class _SlowAi implements AiService {
-  final Completer<PriceEstimate> completer = Completer<PriceEstimate>();
+  final Completer<PriceEstimate> completer =
+      Completer<PriceEstimate>();
 
   @override
-  Future<PriceEstimate> estimatePrice(PriceRequest request) =>
+  Future<PriceEstimate> estimatePrice(
+    PriceRequest request,
+  ) =>
       completer.future;
+
+  @override
+  Future<List<DesignRecommendation>>
+      generateDesignRecommendations(
+    DesignRequest request,
+  ) async {
+    return const [];
+  }
 }
 
 const _service = ServiceModel(
