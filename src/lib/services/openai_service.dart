@@ -158,4 +158,14 @@ class OpenAiService implements AiService {
       ),
     ];
   }
+
+  /// FR-10: Legacy OpenAI chatbot implementation.
+  /// Gemini is now the active AI provider.
+  @override
+  Future<String> sendChatMessage(String message) async {
+    throw const AiException(
+      'OpenAI chatbot is not configured. '
+      'Please use the Gemini AI service.',
+    );
+  }
 }
