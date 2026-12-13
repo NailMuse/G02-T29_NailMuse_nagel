@@ -56,15 +56,20 @@ class PriceEstimate {
 /// The contract used by the screens.
 /// It is an abstract class so tests can use [FakeAiService].
 abstract class AiService {
-  /// Returns a price range, or throws [AiException].
+  /// FR-09: Returns a price range.
   Future<PriceEstimate> estimatePrice(
     PriceRequest request,
   );
 
-  /// Returns design recommendations, or throws [AiException].
+  /// FR-08: Returns nail design recommendations.
   Future<List<DesignRecommendation>>
       generateDesignRecommendations(
     DesignRequest request,
+  );
+
+  /// FR-10: Returns an AI-generated FAQ response.
+  Future<String> sendChatMessage(
+    String message,
   );
 }
 
@@ -125,5 +130,44 @@ class FakeAiService implements AiService {
             'A trendy design matching your selected shape and style.',
       ),
     ];
+  }
+
+  @override
+  Future<String> sendChatMessage(
+    String message,
+  ) async {
+    await Future.delayed(
+      const Duration(seconds: 2),
+    );
+
+    final question = message.toLowerCase();
+
+    if (question.contains('hour') ||
+        question.contains('open')) {
+      return 'Our operating hours depend on the available '
+          'appointment slots. Please check the booking calendar.';
+    }
+
+    if (question.contains('deposit')) {
+      return 'A minimum 20% deposit is required. '
+          'Payments are made through external bank transfer or QR.';
+    }
+
+    if (question.contains('cancel')) {
+      return 'Cancellations made less than 48 hours before '
+          'the appointment will result in deposit forfeiture.';
+    }
+
+    if (question.contains('location')) {
+      return 'Nägel is located in Batu Kawa, Kuching, Sarawak.';
+    }
+
+    if (question.contains('hygiene')) {
+      return 'Please contact the salon owner for details '
+          'about hygiene and sanitisation procedures.';
+    }
+
+    return 'Please contact the salon owner for '
+        'more information about your enquiry.';
   }
 }

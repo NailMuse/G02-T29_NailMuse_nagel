@@ -329,9 +329,11 @@ class _MyDesignScreenState extends State<MyDesignScreen> {
               width: double.infinity,
               child: OutlinedButton.icon(
                 onPressed: () async {
+                  final aiService = context.read<AiService>();
+
                   await provider.suggestDesigns(
-                    FakeAiService(),
-                  );
+                    aiService,
+                );
                 },
 
                 icon: const Icon(

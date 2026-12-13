@@ -33,6 +33,11 @@ class _SlowAi implements AiService {
   ) async {
     return const [];
   }
+
+  @override
+  Future<String> sendChatMessage(String message) async {
+    return 'Mock FAQ response';
+  }
 }
 
 const _service = ServiceModel(
