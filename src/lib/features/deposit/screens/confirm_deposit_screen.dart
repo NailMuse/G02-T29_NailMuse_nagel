@@ -528,9 +528,9 @@ class _ConfirmDepositScreenState
                 controller:
                     _nameController,
                 decoration:
-                    InputDecoration(
+                    const InputDecoration(
                   hintText: 'Full Name',
-                  border: const UnderlineInputBorder(),
+                  border: UnderlineInputBorder(),
                 ),
                 validator:
                     (value) {
@@ -557,9 +557,9 @@ class _ConfirmDepositScreenState
                     TextInputType
                         .phone,
                 decoration:
-                    InputDecoration(
+                    const InputDecoration(
                   hintText: 'WhatsApp Number',
-                  border: const UnderlineInputBorder(),
+                  border: UnderlineInputBorder(),
                 ),
                 validator:
                     (value) {
@@ -604,7 +604,7 @@ class _ConfirmDepositScreenState
                     width: 1.5
                   ),
                 ).copyWith(
-                  backgroundColor: WidgetStatePropertyAll(
+                  backgroundColor: const WidgetStatePropertyAll(
                     Colors.white,
                   ),
                 ),
