@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "732958856530",
+    "project_id": "nailmuse-0229",
+    "storage_bucket": "nailmuse-0229.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:732958856530:android:90497bfaca41e5ed53968b",
+        "android_client_info": {
+          "package_name": "com.example.src"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyASOhQ_kt8u44IHPK2QEmkqBe_WgC8j18I"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,0 +1,24 @@
+00:00 +0: loading C:/Users/User/Documents/G02-T29_NailMuse_nagel/src/test/unit/ai_service_mock_test.dart
+00:00 +0: C:/Users/User/Documents/G02-T29_NailMuse_nagel/src/test/unit/ai_service_mock_test.dart: (setUpAll)
+00:00 +0: C:/Users/User/Documents/G02-T29_NailMuse_nagel/src/test/unit/inventory_test.dart: FR-07 Inventory adding an item puts it first and notifies the screens
+00:00 +1: C:/Users/User/Documents/G02-T29_NailMuse_nagel/src/test/unit/ai_service_mock_test.dart: stub returns a price range
+00:00 +2: C:/Users/User/Documents/G02-T29_NailMuse_nagel/src/test/unit/ai_service_mock_test.dart: stub returns a price range
+00:00 +3: C:/Users/User/Documents/G02-T29_NailMuse_nagel/src/test/unit/inventory_test.dart: FR-07 Inventory unknown item id changes nothing
+00:00 +4: C:/Users/User/Documents/G02-T29_NailMuse_nagel/src/test/unit/ai_service_mock_test.dart: stub can simulate an AI failure
+00:00 +5: C:/Users/User/Documents/G02-T29_NailMuse_nagel/src/test/unit/ai_service_mock_test.dart: stub can simulate an AI failure
+00:00 +6: C:/Users/User/Documents/G02-T29_NailMuse_nagel/src/test/unit/inventory_test.dart: FR-14 Low stock alert low when quantity is at or below the minimum
+00:00 +7: C:/Users/User/Documents/G02-T29_NailMuse_nagel/src/test/unit/ai_service_mock_test.dart: (tearDownAll)
+00:00 +7: C:/Users/User/Documents/G02-T29_NailMuse_nagel/src/test/unit/inventory_test.dart: FR-14 Low stock alert restocking removes the low stock warning
+00:00 +8: C:/Users/User/Documents/G02-T29_NailMuse_nagel/src/test/widget/price_estimate_screen_test.dart: shows the service name and base price
+00:01 +9: C:/Users/User/Documents/G02-T29_NailMuse_nagel/src/test/widget/price_estimate_screen_test.dart: shows the service name and base price
+00:01 +10: C:/Users/User/Documents/G02-T29_NailMuse_nagel/src/test/widget/price_estimate_screen_test.dart: shows the service name and base price
+00:01 +11: C:/Users/User/Documents/G02-T29_NailMuse_nagel/src/test/widget/price_estimate_screen_test.dart: shows the service name and base price
+00:01 +12: C:/Users/User/Documents/G02-T29_NailMuse_nagel/src/test/widget/price_estimate_screen_test.dart: shows the service name and base price
+00:01 +13: C:/Users/User/Documents/G02-T29_NailMuse_nagel/src/test/widget/price_estimate_screen_test.dart: shows the service name and base price
+00:01 +14: C:/Users/User/Documents/G02-T29_NailMuse_nagel/src/test/widget/price_estimate_screen_test.dart: shows the service name and base price
+00:01 +15: C:/Users/User/Documents/G02-T29_NailMuse_nagel/src/test/widget/price_estimate_screen_test.dart: shows the service name and base price
+00:01 +16: C:/Users/User/Documents/G02-T29_NailMuse_nagel/src/test/widget/price_estimate_screen_test.dart: shows the service name and base price
+00:02 +17: C:/Users/User/Documents/G02-T29_NailMuse_nagel/src/test/widget/price_estimate_screen_test.dart: asks the customer to choose a service first
+00:02 +18: C:/Users/User/Documents/G02-T29_NailMuse_nagel/src/test/widget/price_estimate_screen_test.dart: shows loading, then the price range
+00:02 +19: C:/Users/User/Documents/G02-T29_NailMuse_nagel/src/test/widget/price_estimate_screen_test.dart: shows the offline message and base price on error
+00:02 +20: All tests passed!

@@ -2,6 +2,8 @@
 import 'package:flutter/material.dart';
 
 import '../features/service_catalogue/screens/service_catalogue_screen.dart';
+import 'owner_schedule_screen.dart';
+import '../features/auth/widgets/logout_button.dart';
 
 class OwnerDashboardScreen extends StatelessWidget {
   const OwnerDashboardScreen({super.key});
@@ -17,6 +19,7 @@ class OwnerDashboardScreen extends StatelessWidget {
         title: const Text('Owner Dashboard'),
         backgroundColor: backgroundCream,
         elevation: 0,
+        actions: const [LogoutButton()],
       ),
       body: Padding(
         padding: const EdgeInsets.all(20),
@@ -50,6 +53,23 @@ class OwnerDashboardScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
+
+            _buildDashboardCard(
+  context,
+  icon: Icons.calendar_month,
+  title: 'Owner Schedule',
+  description: 'Manage appointment availability',
+  onTap: () {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const OwnerScheduleScreen(),
+      ),
+    );
+  },
+),
+
+const SizedBox(height: 12),
 
             _buildDashboardCard(
               context,
