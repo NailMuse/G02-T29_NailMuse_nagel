@@ -1,12 +1,13 @@
-// UI-08 Owner Schedule (FR-02, FR-03, FR-11, FR-14).
+// UI-08 Owner Schedule (FR-02, FR-03, FR-06, FR-11, FR-14).
 // Shows today's date and the REAL bookings made by customers.
-// The owner can confirm or reject a booking and mark the deposit as paid.
+// The owner can confirm or reject a booking and verify or forfeit the deposit.
 // The low stock banner reads the real Inventory.
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../models/appointment_model.dart';
+import '../models/deposit_model.dart';
 import '../models/enums.dart';
 import '../providers/app_provider.dart';
 import '../widgets/owner_actions.dart';
@@ -44,6 +45,13 @@ class OwnerScheduleScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppProvider>();
+
+    // FR-06: Safely mark confirmed bookings within 24 hours as reminded.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (context.mounted) {
+        context.read<AppProvider>().checkAndTriggerReminders();
+      }
+    });
 
     // Sort by date and time (earliest first).
     final appointments = List<AppointmentModel>.from(app.appointments)
@@ -175,6 +183,19 @@ class _AppointmentCard extends StatelessWidget {
     final receipt = context.watch<AppProvider>().receiptFor(
       appointment.appointmentId,
     );
+    final deposit = context.watch<AppProvider>().depositFor(
+      appointment.appointmentId,
+    );
+
+    final depositAmount = deposit?.depositAmount ??
+        DepositModel.calculateMinimumDeposit(appointment.servicePrice ?? 0);
+    final depositStatus = deposit?.depositStatus ??
+        (appointment.depositPaid
+            ? DepositStatus.verified
+            : DepositStatus.pending);
+    final isDepositVerified =
+        appointment.depositPaid || depositStatus == DepositStatus.verified;
+    final isDepositForfeited = depositStatus == DepositStatus.forfeited;
 
     final statusLabel = status == AppointmentStatus.cancelled
         ? 'Cancelled by customer'
@@ -183,6 +204,12 @@ class _AppointmentCard extends StatelessWidget {
             : confirmed
                 ? 'Confirmed'
                 : 'Pending';
+
+    final depositChipText = isDepositForfeited
+        ? 'Deposit forfeited'
+        : isDepositVerified
+            ? 'Deposit verified'
+            : 'Deposit pending';
 
     return Container(
       padding: const EdgeInsets.all(12),
@@ -221,14 +248,12 @@ class _AppointmentCard extends StatelessWidget {
                   ],
                 ),
               ),
-              _chip(
-                appointment.depositPaid ? 'Deposit paid' : 'Deposit pending',
-              ),
+              _chip(depositChipText),
             ],
           ),
           const SizedBox(height: 6),
           Text(
-            'Status: $statusLabel',
+            'Status: $statusLabel | Deposit (20%): RM ${depositAmount.toStringAsFixed(2)}',
             style: const TextStyle(fontSize: 12),
           ),
           if (receipt.isNotEmpty) ...[
@@ -256,7 +281,7 @@ class _AppointmentCard extends StatelessWidget {
                   selected: confirmed,
                   onPressed: () => provider.updateAppointmentStatus(
                     appointment.appointmentId,
-                    'Confirmed',
+                    AppointmentStatus.confirmed,
                   ),
                 ),
                 _actionButton(
@@ -272,11 +297,19 @@ class _AppointmentCard extends StatelessWidget {
                   selected: false,
                   onPressed: () => _editNote(context, provider, note),
                 ),
-                if (!appointment.depositPaid)
+                if (!isDepositVerified && !isDepositForfeited)
                   _actionButton(
                     label: 'Mark deposit paid',
                     selected: false,
                     onPressed: () => provider.markDepositPaid(
+                      appointment.appointmentId,
+                    ),
+                  ),
+                if (!isDepositForfeited)
+                  _actionButton(
+                    label: 'Forfeit deposit',
+                    selected: false,
+                    onPressed: () => provider.forfeitDeposit(
                       appointment.appointmentId,
                     ),
                   ),
