@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../features/auth/services/auth_service.dart';
 import '../features/availability/providers/availability_provider.dart';
 import '../models/appointment_model.dart';
+import '../models/deposit_model.dart';
 import '../models/enums.dart';
 import '../providers/app_provider.dart';
 import 'customer_dashboard_screen.dart';
@@ -219,7 +220,8 @@ class MySlotScreen extends StatelessWidget {
     final isLate = hoursLeft < 48;
 
     // Deposit is at least 20% of the service price (FR-11).
-    final deposit = (appt.servicePrice ?? 0) * 0.20;
+    final deposit =
+        DepositModel.calculateMinimumDeposit(appt.servicePrice ?? 0);
 
     final confirmed = await showDialog<bool>(
       context: context,
@@ -252,10 +254,24 @@ class MySlotScreen extends StatelessWidget {
     }
   }
 
+  static String _formatDateTime(DateTime dt) {
+    final hour12 = dt.hour % 12 == 0 ? 12 : dt.hour % 12;
+    final minute = dt.minute.toString().padLeft(2, '0');
+    final period = dt.hour >= 12 ? 'PM' : 'AM';
+    return '${dt.day}/${dt.month}/${dt.year} $hour12:$minute $period';
+  }
+
   @override
   Widget build(BuildContext context) {
-    final allAppointments =
-        Provider.of<AppProvider>(context).appointments;
+    final appProvider = context.watch<AppProvider>();
+    final allAppointments = appProvider.appointments;
+
+    // FR-06: Safely mark confirmed bookings within 24 hours as reminded.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (context.mounted) {
+        context.read<AppProvider>().checkAndTriggerReminders();
+      }
+    });
 
     // Each customer sees only their own bookings.
     // The owner (viewing as customer) sees all. A guest sees none.
@@ -267,6 +283,8 @@ class MySlotScreen extends StatelessWidget {
             : allAppointments
                 .where((a) => a.customerId == user.email)
                 .toList();
+
+    final reminders = appProvider.upcomingRemindersFor(appointments);
 
     final bool isInsideDashboard =
         context.findAncestorWidgetOfExactType<CustomerDashboardScreen>() !=
@@ -283,119 +301,155 @@ class MySlotScreen extends StatelessWidget {
                 textAlign: TextAlign.center,
               ),
             )
-          : ListView.builder(
+          : ListView(
               padding: const EdgeInsets.all(16),
-              itemCount: appointments.length,
-              itemBuilder: (context, index) {
-                final appt = appointments[index];
-
-                return Card(
-                  margin:
-                      const EdgeInsets.only(bottom: 12),
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment:
-                          CrossAxisAlignment.start,
+              children: [
+                // FR-06: Upcoming 24-hour reminder banner for confirmed bookings.
+                for (final reminder in reminders)
+                  Container(
+                    margin: const EdgeInsets.only(bottom: 12),
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFDCE8F8),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: const Color(0xFF5B0015)),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          mainAxisAlignment:
-                              MainAxisAlignment
-                                  .spaceBetween,
-                          children: [
-                            Text(
-                              appt.customerName,
-                              style: const TextStyle(
-                                fontWeight:
-                                    FontWeight.bold,
-                              ),
-                            ),
-                            Chip(
-                              backgroundColor:
-                                  const Color(0xFFDCE8F8),
-                              label: Text(
-                                appt.appointmentStatus,
-                                style: const TextStyle(
+                        const Icon(
+                          Icons.notifications_active_outlined,
+                          color: Color(0xFF5B0015),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Appointment Reminder',
+                                style: TextStyle(
                                   fontWeight: FontWeight.bold,
+                                  color: Color(0xFF5B0015),
                                 ),
                               ),
-                            ),
-                          ],
-                        ),
-
-                        const SizedBox(height: 8),
-
-                        Text(
-                          appt.customerPhone,
-                        ),
-
-                        const SizedBox(height: 8),
-
-                        Text(
-                          'Appointment: '
-                          '${appt.appointmentDateTime.day}/'
-                          '${appt.appointmentDateTime.month}/'
-                          '${appt.appointmentDateTime.year} '
-                          '${appt.appointmentDateTime.hour > 12 ? appt.appointmentDateTime.hour - 12 : appt.appointmentDateTime.hour}:'
-                          '${appt.appointmentDateTime.minute.toString().padLeft(2, '0')} '
-                          '${appt.appointmentDateTime.hour >= 12 ? 'PM' : 'AM'}',
-                        ),
-
-                        const SizedBox(height: 8),
-
-                        Text(
-                          appt.depositPaid
-                              ? 'Deposit Paid'
-                              : context
-                                      .watch<AppProvider>()
-                                      .receiptFor(appt.appointmentId)
-                                      .isNotEmpty
-                                  ? 'Receipt sent. Waiting for the owner to check.'
-                                  : 'Deposit Pending',
-                          style: TextStyle(
-                            color: appt.depositPaid
-                                ? Colors.green
-                                : Colors.orange,
-                            fontWeight:
-                                FontWeight.bold,
-                          ),
-                        ),
-
-                        const SizedBox(height: 12),
-
-                        if (appt.designNotes != null &&
-                            appt.designNotes!
-                                .isNotEmpty)
-                          Text(
-                            'Notes: ${appt.designNotes}',
-                          ),
-
-                        const SizedBox(height: 12),
-
-                        if (appt.appointmentStatus.toLowerCase() !=
-                                AppointmentStatus.cancelled &&
-                            appt.appointmentStatus.toLowerCase() !=
-                                'rejected')
-                          Wrap(
-                            spacing: 8,
-                            children: [
-                              OutlinedButton(
-                                onPressed: () =>
-                                    _askReschedule(context, appt),
-                                child: const Text('Reschedule'),
-                              ),
-                              OutlinedButton(
-                                onPressed: () =>
-                                    _askCancel(context, appt),
-                                child: const Text('Cancel'),
+                              const SizedBox(height: 4),
+                              Text(
+                                '${reminder.serviceName ?? 'Nail Appointment'} '
+                                'on ${_formatDateTime(reminder.appointmentDateTime)}',
                               ),
                             ],
                           ),
+                        ),
                       ],
                     ),
                   ),
-                );
-              },
+
+                // Customer appointment cards.
+                for (final appt in appointments) ...[
+                  Builder(
+                    builder: (context) {
+                      final deposit = context
+                          .watch<AppProvider>()
+                          .depositFor(appt.appointmentId);
+                      final isForfeited =
+                          deposit?.depositStatus == DepositStatus.forfeited;
+                      final isVerified = appt.depositPaid ||
+                          deposit?.depositStatus == DepositStatus.verified;
+                      final hasReceipt = context
+                          .watch<AppProvider>()
+                          .receiptFor(appt.appointmentId)
+                          .isNotEmpty;
+
+                      final String depositLabel = isForfeited
+                          ? 'Deposit Forfeited (Cancelled < 48h)'
+                          : isVerified
+                              ? 'Deposit Verified'
+                              : hasReceipt
+                                  ? 'Receipt sent. Waiting for the owner to check.'
+                                  : 'Deposit Pending (RM ${DepositModel.calculateMinimumDeposit(appt.servicePrice ?? 0).toStringAsFixed(2)})';
+
+                      final Color depositColor = isForfeited
+                          ? Colors.red
+                          : isVerified
+                              ? Colors.green
+                              : Colors.orange;
+
+                      return Card(
+                        margin: const EdgeInsets.only(bottom: 12),
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(
+                                    appt.customerName,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  Chip(
+                                    backgroundColor: const Color(0xFFDCE8F8),
+                                    label: Text(
+                                      appt.appointmentStatus,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              Text(appt.customerPhone),
+                              const SizedBox(height: 8),
+                              Text(
+                                'Appointment: ${_formatDateTime(appt.appointmentDateTime)}',
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                depositLabel,
+                                style: TextStyle(
+                                  color: depositColor,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              if (appt.designNotes != null &&
+                                  appt.designNotes!.isNotEmpty) ...[
+                                const SizedBox(height: 12),
+                                Text('Notes: ${appt.designNotes}'),
+                              ],
+                              const SizedBox(height: 12),
+                              if (appt.appointmentStatus.toLowerCase() !=
+                                      AppointmentStatus.cancelled &&
+                                  appt.appointmentStatus.toLowerCase() !=
+                                      'rejected')
+                                Wrap(
+                                  spacing: 8,
+                                  children: [
+                                    OutlinedButton(
+                                      onPressed: () =>
+                                          _askReschedule(context, appt),
+                                      child: const Text('Reschedule'),
+                                    ),
+                                    OutlinedButton(
+                                      onPressed: () =>
+                                          _askCancel(context, appt),
+                                      child: const Text('Cancel'),
+                                    ),
+                                  ],
+                                ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              ],
             ),
       bottomNavigationBar: isInsideDashboard
           ? null
