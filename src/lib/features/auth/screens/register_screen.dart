@@ -22,6 +22,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _phoneController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  bool _loading = false;
   String? _error;
 
   @override
@@ -33,25 +34,46 @@ class _RegisterScreenState extends State<RegisterScreen> {
     super.dispose();
   }
 
-  void _register() {
-    if (!_formKey.currentState!.validate()) {
+  Future<void> _register() async {
+    if (_loading || !_formKey.currentState!.validate()) {
       return;
     }
-    final error = AuthService.register(
-      name: _nameController.text,
-      phone: _phoneController.text,
-      email: _emailController.text,
-      password: _passwordController.text,
-    );
-    if (error != null) {
-      setState(() => _error = error);
-      return;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final error = await AuthService.register(
+        name: _nameController.text,
+        phone: _phoneController.text,
+        email: _emailController.text,
+        password: _passwordController.text,
+      );
+      if (!mounted) return;
+      if (error != null) {
+        setState(() => _error = error);
+        ScaffoldMessenger.of(context)
+          ..removeCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(error)));
+        return;
+      }
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(builder: (_) => const CustomerDashboardScreen()),
+        (route) => false,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      final message = e.toString().replaceFirst('Exception: ', '');
+      setState(() => _error = message);
+      ScaffoldMessenger.of(context)
+        ..removeCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(message)));
+    } finally {
+      if (mounted) {
+        setState(() => _loading = false);
+      }
     }
-    Navigator.pushAndRemoveUntil(
-      context,
-      MaterialPageRoute(builder: (_) => const CustomerDashboardScreen()),
-      (route) => false,
-    );
   }
 
   String? _needText(String? value, String message) {
@@ -151,8 +173,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       foregroundColor: Colors.white,
                       shape: const StadiumBorder(),
                     ),
-                    onPressed: _register,
-                    child: const Text('Create account'),
+                    onPressed: _loading ? null : _register,
+                    child: _loading
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Text('Create account'),
                   ),
                 ),
               ],
