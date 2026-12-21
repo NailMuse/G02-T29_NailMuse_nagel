@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../providers/app_provider.dart';
+import '../../../screens/login_screen.dart';
 import '../providers/booking_provider.dart';
 import '../widgets/booking_service_card.dart';
 import '../../availability/screens/date_time_screen.dart';
@@ -28,6 +29,22 @@ class ChooseServiceScreen extends StatelessWidget {
         foregroundColor: Colors.white,
         centerTitle: true,
         elevation: 0,
+
+        // Back to Login button
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          tooltip: 'Back to Login',
+          onPressed: () {
+            Navigator.pushAndRemoveUntil(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const LoginScreen(),
+              ),
+              (route) => false,
+            );
+          },
+        ),
+
         title: const Text(
           'Choose Service',
           style: TextStyle(

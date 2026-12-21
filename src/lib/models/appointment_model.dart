@@ -12,11 +12,14 @@ class AppointmentModel {
   final String? serviceName;
   final double? servicePrice;
 
-  // Design preferences
+  // Customer design preferences
   final String? designStyle;
   final String? designColour;
   final String? designReferenceUrl;
   final String? designNotes;
+
+  // Private notes written by the owner
+  final String? ownerNotes;
 
   final bool depositPaid;
   final bool reminderSent;
@@ -36,6 +39,7 @@ class AppointmentModel {
     this.designColour,
     this.designReferenceUrl,
     this.designNotes,
+    this.ownerNotes,
     required this.depositPaid,
     required this.reminderSent,
     required this.appointmentCreatedAt,
@@ -58,6 +62,7 @@ class AppointmentModel {
       designColour: data['designColour'],
       designReferenceUrl: data['designReferenceUrl'],
       designNotes: data['designNotes'],
+      ownerNotes: data['ownerNotes'],
       depositPaid: data['depositPaid'] ?? false,
       reminderSent: data['reminderSent'] ?? false,
       appointmentCreatedAt: DateTime.parse(
@@ -81,6 +86,7 @@ class AppointmentModel {
       'designColour': designColour,
       'designReferenceUrl': designReferenceUrl,
       'designNotes': designNotes,
+      'ownerNotes': ownerNotes,
       'depositPaid': depositPaid,
       'reminderSent': reminderSent,
       'appointmentCreatedAt': appointmentCreatedAt.toIso8601String(),

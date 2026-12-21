@@ -2,6 +2,8 @@
 import 'package:flutter/material.dart';
 
 import '../features/service_catalogue/screens/service_catalogue_screen.dart';
+import '../features/availability/screens/owner_availability_screen.dart';
+import 'owner_schedule_screen.dart';
 
 class OwnerDashboardScreen extends StatelessWidget {
   const OwnerDashboardScreen({super.key});
@@ -51,6 +53,7 @@ class OwnerDashboardScreen extends StatelessWidget {
             ),
             const SizedBox(height: 16),
 
+            // Service Catalogue
             _buildDashboardCard(
               context,
               icon: Icons.design_services,
@@ -61,6 +64,42 @@ class OwnerDashboardScreen extends StatelessWidget {
                   context,
                   MaterialPageRoute(
                     builder: (_) => const ServiceCatalogueScreen(),
+                  ),
+                );
+              },
+            ),
+
+            const SizedBox(height: 12),
+
+            // Manage Availability
+            _buildDashboardCard(
+              context,
+              icon: Icons.calendar_month,
+              title: 'Manage Availability',
+              description: 'Add or remove available time slots',
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const OwnerAvailabilityScreen(),
+                  ),
+                );
+              },
+            ),
+
+            const SizedBox(height: 12),
+
+            // My Schedule
+            _buildDashboardCard(
+              context,
+              icon: Icons.event_note,
+              title: 'My Schedule',
+              description: 'View and manage customer appointments',
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const OwnerScheduleScreen(),
                   ),
                 );
               },

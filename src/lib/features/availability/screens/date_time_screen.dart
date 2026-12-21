@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../providers/app_provider.dart';
 import '../../../features/booking/providers/booking_provider.dart';
 import '../../design_preferences/screens/my_design_screen.dart';
 import '../providers/availability_provider.dart';
@@ -16,16 +17,62 @@ class DateTimeScreen extends StatelessWidget {
   static const Color blue = Color(0xFF80AEE8);
   static const Color brown = Color(0xFF58372B);
 
+  DateTime _combineDateAndTime(DateTime date, String time) {
+    final parts = time.trim().split(' ');
+    final timeParts = parts[0].split(':');
+
+    int hour = int.parse(timeParts[0]);
+    final minute = int.parse(timeParts[1]);
+
+    if (parts.length > 1) {
+      final period = parts[1].toLowerCase();
+
+      if (period == 'pm' && hour != 12) {
+        hour += 12;
+      }
+
+      if (period == 'am' && hour == 12) {
+        hour = 0;
+      }
+    }
+
+    return DateTime(
+      date.year,
+      date.month,
+      date.day,
+      hour,
+      minute,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final booking = context.watch<BookingProvider>();
     final availability = context.watch<AvailabilityProvider>();
+    final app = context.watch<AppProvider>();
 
     final selectedService = booking.selectedService;
+    final selectedDate = availability.selectedDate;
+
+    // Hide time slots that already have active appointments.
+    final availableSlots = selectedDate == null
+        ? <String>[]
+        : availability.availableTimeSlots.where((time) {
+            final appointmentDateTime =
+                _combineDateAndTime(selectedDate, time);
+
+            return !app.isTimeSlotBooked(appointmentDateTime);
+          }).toList();
+
+    // Check whether the selected time is still available.
+    final selectedTimeIsAvailable =
+        availability.selectedTime != null &&
+        availableSlots.contains(availability.selectedTime);
 
     return Scaffold(
       backgroundColor: cream,
-      appBar: AppBar(automaticallyImplyLeading: false,
+      appBar: AppBar(
+        automaticallyImplyLeading: false,
         backgroundColor: burgundy,
         foregroundColor: Colors.white,
         centerTitle: true,
@@ -57,6 +104,7 @@ class DateTimeScreen extends StatelessWidget {
                             color: brown,
                           ),
                         ),
+
                         const SizedBox(height: 10),
 
                         Container(
@@ -67,7 +115,8 @@ class DateTimeScreen extends StatelessWidget {
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                            crossAxisAlignment:
+                                CrossAxisAlignment.start,
                             children: [
                               Text(
                                 selectedService.serviceName,
@@ -98,6 +147,7 @@ class DateTimeScreen extends StatelessWidget {
                             color: brown,
                           ),
                         ),
+
                         const SizedBox(height: 12),
 
                         _buildCalendar(availability),
@@ -112,13 +162,25 @@ class DateTimeScreen extends StatelessWidget {
                             color: brown,
                           ),
                         ),
+
                         const SizedBox(height: 12),
 
-                        Wrap(
-                          spacing: 10,
-                          runSpacing: 10,
-                          children: availability.availableTimeSlots.map(
-                            (time) {
+                        if (selectedDate == null)
+                          const Text(
+                            'Please select a date to view available slots.',
+                            style: TextStyle(color: brown),
+                          )
+                        else if (availableSlots.isEmpty)
+                          const Text(
+                            'No available time slots for this date. '
+                            'Please choose another date.',
+                            style: TextStyle(color: brown),
+                          )
+                        else
+                          Wrap(
+                            spacing: 10,
+                            runSpacing: 10,
+                            children: availableSlots.map((time) {
                               final isSelected =
                                   availability.selectedTime == time;
 
@@ -133,16 +195,12 @@ class DateTimeScreen extends StatelessWidget {
                                       : brown,
                                   fontWeight: FontWeight.w600,
                                 ),
-                                onSelected:
-                                    availability.selectedDate == null
-                                        ? null
-                                        : (_) {
-                                            availability.selectTime(time);
-                                          },
+                                onSelected: (_) {
+                                  availability.selectTime(time);
+                                },
                               );
-                            },
-                          ).toList(),
-                        ),
+                            }).toList(),
+                          ),
                       ],
                     ),
                   ),
@@ -161,7 +219,7 @@ class DateTimeScreen extends StatelessWidget {
                             burgundy.withValues(alpha: 0.35),
                         shape: const StadiumBorder(),
                       ),
-                      onPressed: availability.hasCompleteSelection
+                      onPressed: selectedTimeIsAvailable
                           ? () {
                               Navigator.push(
                                 context,
@@ -206,8 +264,7 @@ class DateTimeScreen extends StatelessWidget {
               Navigator.pushAndRemoveUntil(
                 context,
                 MaterialPageRoute(
-                  builder: (_) =>
-                      const NailMuseAiPlaceholder(),
+                  builder: (_) => const NailMuseAiPlaceholder(),
                 ),
                 (_) => false,
               );
@@ -235,9 +292,7 @@ class DateTimeScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildCalendar(
-    AvailabilityProvider availability,
-  ) {
+  Widget _buildCalendar(AvailabilityProvider availability) {
     final now = DateTime.now();
     final displayedMonth = DateTime(now.year, now.month);
 
