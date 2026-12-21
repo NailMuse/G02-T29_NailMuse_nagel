@@ -1,8 +1,8 @@
 
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../lib/providers/app_provider.dart';
-import '../../lib/models/appointment_model.dart';
+import 'package:src/models/appointment_model.dart';
+import 'package:src/providers/app_provider.dart';
 
 void main() {
   group('Appointment Booking Concurrency Tests', () {
