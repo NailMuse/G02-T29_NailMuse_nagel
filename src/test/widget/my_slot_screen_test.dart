@@ -50,7 +50,7 @@ void main() {
   });
 
   testWidgets('customer sees only their own booking', (tester) async {
-    AuthService.currentUser = AuthUser(
+    AuthService.currentUser = const AuthUser(
       name: 'Test Customer',
       email: 'customer@test.com',
       phone: '0123456789',
@@ -84,7 +84,7 @@ void main() {
 
   testWidgets('shows empty history message when customer has no bookings',
       (tester) async {
-    AuthService.currentUser = AuthUser(
+    AuthService.currentUser = const AuthUser(
       name: 'Test Customer',
       email: 'customer@test.com',
       phone: '0123456789',
@@ -104,7 +104,7 @@ void main() {
 
   testWidgets('displays booking details, status, deposit and design notes',
       (tester) async {
-    AuthService.currentUser = AuthUser(
+    AuthService.currentUser = const AuthUser(
       name: 'Test Customer',
       email: 'customer@test.com',
       phone: '0123456789',
@@ -137,3 +137,4 @@ void main() {
     );
   });
 }
+
