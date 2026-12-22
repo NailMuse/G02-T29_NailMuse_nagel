@@ -24,6 +24,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _hidePassword = true;
+  bool _loading = false;
   String? _error;
 
   @override
@@ -33,26 +34,44 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  void _logIn() {
-    if (!_formKey.currentState!.validate()) {
+  Future<void> _logIn() async {
+    if (_loading || !_formKey.currentState!.validate()) {
       return;
     }
-    final user = AuthService.login(
-      _emailController.text,
-      _passwordController.text,
-    );
-    if (user == null) {
-      setState(() => _error = 'Wrong email or password');
-      return;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final user = await AuthService.login(
+        _emailController.text,
+        _passwordController.text,
+      );
+      if (!mounted) return;
+      if (user == null) {
+        setState(() => _error = 'Wrong email or password');
+        return;
+      }
+      AuthService.ownerPreview.value = false;
+      final Widget next = user.isOwner
+          ? const OwnerShellScreen()
+          : const CustomerDashboardScreen();
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => next),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      final message = e.toString().replaceFirst('Exception: ', '');
+      setState(() => _error = message);
+      ScaffoldMessenger.of(context)
+        ..removeCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(message)));
+    } finally {
+      if (mounted) {
+        setState(() => _loading = false);
+      }
     }
-    AuthService.ownerPreview.value = false;
-    final Widget next = user.isOwner
-        ? const OwnerShellScreen()
-        : const CustomerDashboardScreen();
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(builder: (_) => next),
-    );
   }
 
   // Guest: can look at the app, but must register to book.
@@ -171,8 +190,17 @@ class _LoginScreenState extends State<LoginScreen> {
                         foregroundColor: Colors.white,
                         shape: const StadiumBorder(),
                       ),
-                      onPressed: _logIn,
-                      child: const Text('Log In'),
+                      onPressed: _loading ? null : _logIn,
+                      child: _loading
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Text('Log In'),
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -184,7 +212,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         side: const BorderSide(color: _bordeaux),
                         shape: const StadiumBorder(),
                       ),
-                      onPressed: _continueAsGuest,
+                      onPressed: _loading ? null : _continueAsGuest,
                       child: const Text('Continue as guest'),
                     ),
                   ),
