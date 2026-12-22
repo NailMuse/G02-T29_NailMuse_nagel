@@ -1,4 +1,4 @@
-﻿import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:src/features/service_catalogue/providers/catalogue_provider.dart';
 import 'package:src/providers/app_provider.dart';
 import 'package:src/models/service_model.dart';
@@ -7,7 +7,7 @@ void main() {
   late AppProvider appProvider;
   late CatalogueProvider catalogueProvider;
 
-  final manicure = ServiceModel(
+  const manicure = ServiceModel(
     serviceId: 'SVC-001',
     serviceName: 'Basic Manicure',
     serviceDescription: 'Basic nail care',
@@ -16,7 +16,7 @@ void main() {
     serviceCategory: 'Manicure',
   );
 
-  final gelManicure = ServiceModel(
+  const gelManicure = ServiceModel(
     serviceId: 'SVC-002',
     serviceName: 'Gel Manicure',
     serviceDescription: 'Long-lasting gel polish',
@@ -25,7 +25,7 @@ void main() {
     serviceCategory: 'Manicure',
   );
 
-  final pedicure = ServiceModel(
+  const pedicure = ServiceModel(
     serviceId: 'SVC-003',
     serviceName: 'Basic Pedicure',
     serviceDescription: 'Basic foot and nail care',
@@ -113,7 +113,7 @@ void main() {
 
   group('Service management', () {
     test('addService adds service to AppProvider', () {
-      final newService = ServiceModel(
+      const newService = ServiceModel(
         serviceId: 'SVC-004',
         serviceName: 'Nail Art',
         serviceDescription: 'Custom nail art',
@@ -133,7 +133,7 @@ void main() {
     });
 
     test('updateService updates existing service', () {
-      final updated = ServiceModel(
+      const updated = ServiceModel(
         serviceId: 'SVC-001',
         serviceName: 'Premium Manicure',
         serviceDescription: 'Premium nail care',
@@ -154,7 +154,7 @@ void main() {
     });
 
     test('updateService does not add a service with unknown ID', () {
-      final unknown = ServiceModel(
+      const unknown = ServiceModel(
         serviceId: 'UNKNOWN',
         serviceName: 'Unknown Service',
         serviceDescription: 'Not registered',
@@ -193,7 +193,7 @@ void main() {
       catalogueProvider.selectCategory('Nail Art');
 
       catalogueProvider.addService(
-        ServiceModel(
+        const ServiceModel(
           serviceId: 'SVC-005',
           serviceName: 'Custom Art',
           serviceDescription: 'Custom nail art',
@@ -226,7 +226,7 @@ void main() {
       catalogueProvider.addListener(() => notifications++);
 
       catalogueProvider.addService(
-        ServiceModel(
+        const ServiceModel(
           serviceId: 'SVC-006',
           serviceName: 'Test Service',
           serviceDescription: 'Test description',
@@ -244,7 +244,7 @@ void main() {
       catalogueProvider.addListener(() => notifications++);
 
       catalogueProvider.updateService(
-        ServiceModel(
+        const ServiceModel(
           serviceId: 'SVC-001',
           serviceName: 'Updated Manicure',
           serviceDescription: 'Updated description',
@@ -267,3 +267,5 @@ void main() {
     });
   });
 }
+
+

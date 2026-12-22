@@ -16,7 +16,7 @@ void main() {
   late AvailabilityProvider availabilityProvider;
   late DesignPreferencesProvider designProvider;
 
-  final testService = ServiceModel(
+  const testService = ServiceModel(
     serviceId: 'SVC-TEST',
     serviceName: 'Gel Manicure',
     serviceDescription: 'Test nail service',
@@ -420,4 +420,6 @@ void main() {
     });
   });
 }
+
+
 

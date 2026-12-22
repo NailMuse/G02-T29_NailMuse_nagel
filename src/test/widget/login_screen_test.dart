@@ -86,10 +86,7 @@ void main() {
     testWidgets('password is hidden by default', (tester) async {
       await pumpLoginScreen(tester);
 
-      final passwordField = tester.widget<EditableText>(
-        find.descendant(of: find.widgetWithText(TextFormField, 'Password'), matching: find.byType(EditableText)),
-      );
-      expect(find.byTooltip('Show password'), findsOneWidget);
+            expect(find.byTooltip('Show password'), findsOneWidget);
     });
 
     testWidgets('toggles password visibility', (tester) async {
@@ -229,6 +226,7 @@ void main() {
     });
   });
 }
+
 
 
 
