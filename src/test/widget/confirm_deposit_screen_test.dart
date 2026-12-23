@@ -88,7 +88,7 @@ void main() {
   }
 
   setUp(() {
-    AuthService.logout();
+    AuthService.resetForTesting();
 
     appProvider = AppProvider();
     bookingProvider = BookingProvider();
@@ -97,7 +97,7 @@ void main() {
   });
 
   tearDown(() {
-    AuthService.logout();
+    AuthService.resetForTesting();
   });
 
   group('ConfirmDepositScreen rendering', () {
@@ -164,7 +164,14 @@ void main() {
   group('Customer details and validation', () {
     testWidgets('shows validation errors when customer details are empty',
         (tester) async {
-      AuthService.login('owner@nagel.com', 'owner123');
+      AuthService.setCurrentUserForTesting(
+        const AuthUser(
+          name: 'Demo Owner',
+          email: 'owner@nagel.com',
+          phone: '',
+          role: AuthRoles.owner,
+        ),
+      );
       prepareBooking();
 
       await pumpScreen(tester);
@@ -177,7 +184,14 @@ void main() {
 
     testWidgets('accepts valid customer details without validation errors',
         (tester) async {
-      AuthService.login('customer@nagel.com', 'customer123');
+      AuthService.setCurrentUserForTesting(
+        const AuthUser(
+          name: 'Demo Customer',
+          email: 'customer@nagel.com',
+          phone: '0129876543',
+          role: AuthRoles.customer,
+        ),
+      );
       prepareBooking();
 
       await pumpScreen(tester);
@@ -191,7 +205,14 @@ void main() {
 
     testWidgets('prefills details for a registered customer',
         (tester) async {
-      AuthService.login('customer@nagel.com', 'customer123');
+      AuthService.setCurrentUserForTesting(
+        const AuthUser(
+          name: 'Demo Customer',
+          email: 'customer@nagel.com',
+          phone: '0129876543',
+          role: AuthRoles.customer,
+        ),
+      );
       prepareBooking();
 
       await pumpScreen(tester);
@@ -342,7 +363,14 @@ void main() {
   group('Booking submission', () {
     testWidgets('shows missing appointment information message',
         (tester) async {
-      AuthService.login('customer@nagel.com', 'customer123');
+      AuthService.setCurrentUserForTesting(
+        const AuthUser(
+          name: 'Demo Customer',
+          email: 'customer@nagel.com',
+          phone: '0129876543',
+          role: AuthRoles.customer,
+        ),
+      );
       prepareBooking(selectDate: false, selectTime: false);
 
       await pumpScreen(tester);
@@ -358,7 +386,14 @@ void main() {
 
     testWidgets('successfully creates an appointment',
         (tester) async {
-      AuthService.login('customer@nagel.com', 'customer123');
+      AuthService.setCurrentUserForTesting(
+        const AuthUser(
+          name: 'Demo Customer',
+          email: 'customer@nagel.com',
+          phone: '0129876543',
+          role: AuthRoles.customer,
+        ),
+      );
       prepareBooking();
 
       await pumpScreen(tester);
@@ -395,7 +430,14 @@ void main() {
 
     testWidgets('saves attached receipt with the appointment',
         (tester) async {
-      AuthService.login('customer@nagel.com', 'customer123');
+      AuthService.setCurrentUserForTesting(
+        const AuthUser(
+          name: 'Demo Customer',
+          email: 'customer@nagel.com',
+          phone: '0129876543',
+          role: AuthRoles.customer,
+        ),
+      );
       prepareBooking();
 
       await pumpScreen(tester);
@@ -420,6 +462,3 @@ void main() {
     });
   });
 }
-
-
-

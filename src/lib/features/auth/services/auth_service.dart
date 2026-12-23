@@ -46,6 +46,32 @@ class AuthService {
   /// null also means a guest (not logged in yet).
   static AuthUser? currentUser;
 
+  static bool _testSessionEnabled = false;
+  static Future<AuthUser?> Function(String email, String password)?
+  _loginOverride;
+
+  @visibleForTesting
+  static void setCurrentUserForTesting(AuthUser? user) {
+    _testSessionEnabled = true;
+    currentUser = user;
+  }
+
+  @visibleForTesting
+  static void setLoginOverrideForTesting(
+    Future<AuthUser?> Function(String email, String password) callback,
+  ) {
+    _testSessionEnabled = true;
+    _loginOverride = callback;
+  }
+
+  @visibleForTesting
+  static void resetForTesting() {
+    _testSessionEnabled = false;
+    _loginOverride = null;
+    currentUser = null;
+    ownerPreview.value = false;
+  }
+
   /// true while the owner is looking at the customer screens.
   /// A "Back to Owner" button shows on every screen (see main.dart).
   static final ValueNotifier<bool> ownerPreview = ValueNotifier<bool>(false);
@@ -71,6 +97,13 @@ class AuthService {
   /// Returns the user when email and password match, or null for wrong
   /// credentials. Throws an Exception on offline / network / profile errors.
   static Future<AuthUser?> login(String email, String password) async {
+    final override = _loginOverride;
+    if (override != null) {
+      final user = await override(email, password);
+      currentUser = user;
+      return user;
+    }
+
     if (!await _hasInternetConnection()) {
       throw Exception(_offlineMessage);
     }
@@ -86,8 +119,10 @@ class AuthService {
         return null;
       }
 
-      final doc =
-          await _firestore.collection('users').doc(firebaseUser.uid).get();
+      final doc = await _firestore
+          .collection('users')
+          .doc(firebaseUser.uid)
+          .get();
       final data = doc.data();
       if (!doc.exists || data == null) {
         currentUser = null;
@@ -243,6 +278,11 @@ class AuthService {
   static void logout() {
     currentUser = null;
     ownerPreview.value = false;
+
+    if (_testSessionEnabled) {
+      return;
+    }
+
     try {
       _auth.signOut().catchError((Object e) {
         debugPrint('Sign-out error: $e');
