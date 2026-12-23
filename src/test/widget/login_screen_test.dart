@@ -25,16 +25,12 @@ void main() {
           ChangeNotifierProvider<CatalogueProvider>(
             create: (_) => CatalogueProvider(appProvider),
           ),
-          ChangeNotifierProvider<BookingProvider>.value(
-            value: bookingProvider,
-          ),
+          ChangeNotifierProvider<BookingProvider>.value(value: bookingProvider),
           ChangeNotifierProvider<AvailabilityProvider>.value(
             value: availabilityProvider,
           ),
         ],
-        child: const MaterialApp(
-          home: LoginScreen(),
-        ),
+        child: const MaterialApp(home: LoginScreen()),
       ),
     );
 
@@ -46,13 +42,13 @@ void main() {
     required String email,
     required String password,
   }) async {
-    await tester.enterText(
-      find.widgetWithText(TextFormField, 'Email'),
-      email,
-    );
+    await tester.enterText(find.widgetWithText(TextFormField, 'Email'), email);
 
     await tester.enterText(
-      find.descendant(of: find.widgetWithText(TextFormField, 'Password'), matching: find.byType(EditableText)),
+      find.descendant(
+        of: find.widgetWithText(TextFormField, 'Password'),
+        matching: find.byType(EditableText),
+      ),
       password,
     );
   }
@@ -62,16 +58,37 @@ void main() {
     bookingProvider = BookingProvider();
     availabilityProvider = AvailabilityProvider();
 
-    AuthService.logout();
+    AuthService.resetForTesting();
+
+    AuthService.setLoginOverrideForTesting((email, password) async {
+      if (email == 'customer@nagel.com' && password == 'customer123') {
+        return const AuthUser(
+          name: 'Demo Customer',
+          email: 'customer@nagel.com',
+          phone: '0129876543',
+          role: AuthRoles.customer,
+        );
+      }
+
+      if (email == 'owner@nagel.com' && password == 'owner123') {
+        return const AuthUser(
+          name: 'Demo Owner',
+          email: 'owner@nagel.com',
+          phone: '0123456789',
+          role: AuthRoles.owner,
+        );
+      }
+
+      return null;
+    });
   });
 
   tearDown(() {
-    AuthService.logout();
+    AuthService.resetForTesting();
   });
 
   group('LoginScreen rendering', () {
-    testWidgets('displays login form and navigation options',
-        (tester) async {
+    testWidgets('displays login form and navigation options', (tester) async {
       await pumpLoginScreen(tester);
 
       expect(find.text('Log In'), findsOneWidget);
@@ -86,7 +103,7 @@ void main() {
     testWidgets('password is hidden by default', (tester) async {
       await pumpLoginScreen(tester);
 
-            expect(find.byTooltip('Show password'), findsOneWidget);
+      expect(find.byTooltip('Show password'), findsOneWidget);
     });
 
     testWidgets('toggles password visibility', (tester) async {
@@ -107,8 +124,7 @@ void main() {
   });
 
   group('LoginScreen validation', () {
-    testWidgets('shows required email and password errors',
-        (tester) async {
+    testWidgets('shows required email and password errors', (tester) async {
       await pumpLoginScreen(tester);
 
       await tester.tap(find.text('Log In'));
@@ -118,8 +134,7 @@ void main() {
       expect(find.text('Enter your password'), findsOneWidget);
     });
 
-    testWidgets('shows error for invalid email format',
-        (tester) async {
+    testWidgets('shows error for invalid email format', (tester) async {
       await pumpLoginScreen(tester);
 
       await tester.enterText(
@@ -128,7 +143,10 @@ void main() {
       );
 
       await tester.enterText(
-        find.descendant(of: find.widgetWithText(TextFormField, 'Password'), matching: find.byType(EditableText)),
+        find.descendant(
+          of: find.widgetWithText(TextFormField, 'Password'),
+          matching: find.byType(EditableText),
+        ),
         'password123',
       );
 
@@ -140,8 +158,7 @@ void main() {
   });
 
   group('LoginScreen authentication', () {
-    testWidgets('shows error for incorrect credentials',
-        (tester) async {
+    testWidgets('shows error for incorrect credentials', (tester) async {
       await pumpLoginScreen(tester);
 
       await enterCredentials(
@@ -157,8 +174,7 @@ void main() {
       expect(AuthService.currentUser, isNull);
     });
 
-    testWidgets('successfully logs in as customer',
-        (tester) async {
+    testWidgets('successfully logs in as customer', (tester) async {
       await pumpLoginScreen(tester);
 
       await enterCredentials(
@@ -172,15 +188,11 @@ void main() {
 
       expect(AuthService.currentUser, isNotNull);
       expect(AuthService.currentUser!.isOwner, isFalse);
-      expect(
-        AuthService.currentUser!.email,
-        'customer@nagel.com',
-      );
+      expect(AuthService.currentUser!.email, 'customer@nagel.com');
       expect(find.byType(CustomerDashboardScreen), findsOneWidget);
     });
 
-    testWidgets('successfully logs in as owner',
-        (tester) async {
+    testWidgets('successfully logs in as owner', (tester) async {
       await pumpLoginScreen(tester);
 
       await enterCredentials(
@@ -194,17 +206,13 @@ void main() {
 
       expect(AuthService.currentUser, isNotNull);
       expect(AuthService.currentUser!.isOwner, isTrue);
-      expect(
-        AuthService.currentUser!.email,
-        'owner@nagel.com',
-      );
+      expect(AuthService.currentUser!.email, 'owner@nagel.com');
       expect(find.byType(OwnerShellScreen), findsOneWidget);
     });
   });
 
   group('LoginScreen navigation', () {
-    testWidgets('continues as guest without authentication',
-        (tester) async {
+    testWidgets('continues as guest without authentication', (tester) async {
       await pumpLoginScreen(tester);
 
       await tester.tap(find.text('Continue as guest'));
@@ -215,8 +223,7 @@ void main() {
       expect(find.byType(CustomerDashboardScreen), findsOneWidget);
     });
 
-    testWidgets('navigates to registration screen',
-        (tester) async {
+    testWidgets('navigates to registration screen', (tester) async {
       await pumpLoginScreen(tester);
 
       await tester.tap(find.text('Register'));
@@ -226,11 +233,3 @@ void main() {
     });
   });
 }
-
-
-
-
-
-
-
-
