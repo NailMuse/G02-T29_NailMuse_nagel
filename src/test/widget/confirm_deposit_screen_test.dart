@@ -10,6 +10,21 @@ import 'package:src/features/auth/services/auth_service.dart';
 import 'package:src/models/service_model.dart';
 import 'package:src/providers/app_provider.dart';
 
+// Demo accounts set directly, because the real login now uses Firebase
+// (needs internet), which is not available in CI.
+const _demoOwner = AuthUser(
+  name: 'Michelle',
+  email: 'owner@nagel.com',
+  phone: '0123456789',
+  role: AuthRoles.owner,
+);
+const _demoCustomer = AuthUser(
+  name: 'Demo Customer',
+  email: 'customer@nagel.com',
+  phone: '0129876543',
+  role: AuthRoles.customer,
+);
+
 void main() {
   late AppProvider appProvider;
   late BookingProvider bookingProvider;
@@ -164,7 +179,7 @@ void main() {
   group('Customer details and validation', () {
     testWidgets('shows validation errors when customer details are empty',
         (tester) async {
-      AuthService.login('owner@nagel.com', 'owner123');
+      AuthService.currentUser = _demoOwner;
       prepareBooking();
 
       await pumpScreen(tester);
@@ -177,7 +192,7 @@ void main() {
 
     testWidgets('accepts valid customer details without validation errors',
         (tester) async {
-      AuthService.login('customer@nagel.com', 'customer123');
+      AuthService.currentUser = _demoCustomer;
       prepareBooking();
 
       await pumpScreen(tester);
@@ -191,7 +206,7 @@ void main() {
 
     testWidgets('prefills details for a registered customer',
         (tester) async {
-      AuthService.login('customer@nagel.com', 'customer123');
+      AuthService.currentUser = _demoCustomer;
       prepareBooking();
 
       await pumpScreen(tester);
@@ -342,7 +357,7 @@ void main() {
   group('Booking submission', () {
     testWidgets('shows missing appointment information message',
         (tester) async {
-      AuthService.login('customer@nagel.com', 'customer123');
+      AuthService.currentUser = _demoCustomer;
       prepareBooking(selectDate: false, selectTime: false);
 
       await pumpScreen(tester);
@@ -358,7 +373,7 @@ void main() {
 
     testWidgets('successfully creates an appointment',
         (tester) async {
-      AuthService.login('customer@nagel.com', 'customer123');
+      AuthService.currentUser = _demoCustomer;
       prepareBooking();
 
       await pumpScreen(tester);
@@ -395,7 +410,7 @@ void main() {
 
     testWidgets('saves attached receipt with the appointment',
         (tester) async {
-      AuthService.login('customer@nagel.com', 'customer123');
+      AuthService.currentUser = _demoCustomer;
       prepareBooking();
 
       await pumpScreen(tester);

@@ -50,6 +50,12 @@ class AuthService {
   /// A "Back to Owner" button shows on every screen (see main.dart).
   static final ValueNotifier<bool> ownerPreview = ValueNotifier<bool>(false);
 
+  /// Used only by tests: replaces the real Firebase login so tests need no
+  /// internet and no Firebase. Always null in the real app.
+  @visibleForTesting
+  static Future<AuthUser?> Function(String email, String password)?
+      loginOverride;
+
   static Future<bool> _hasInternetConnection() async {
     try {
       return await InternetConnection().hasInternetAccess;
@@ -71,6 +77,12 @@ class AuthService {
   /// Returns the user when email and password match, or null for wrong
   /// credentials. Throws an Exception on offline / network / profile errors.
   static Future<AuthUser?> login(String email, String password) async {
+    final override = loginOverride;
+    if (override != null) {
+      final fake = await override(email, password);
+      currentUser = fake;
+      return fake;
+    }
     if (!await _hasInternetConnection()) {
       throw Exception(_offlineMessage);
     }

@@ -63,9 +63,31 @@ void main() {
     availabilityProvider = AvailabilityProvider();
 
     AuthService.logout();
+    // Fake login (no Firebase / internet in CI): two demo accounts only.
+    AuthService.loginOverride = (email, password) async {
+      final e = email.trim().toLowerCase();
+      if (e == 'owner@nagel.com' && password == 'owner123') {
+        return const AuthUser(
+          name: 'Michelle',
+          email: 'owner@nagel.com',
+          phone: '0123456789',
+          role: AuthRoles.owner,
+        );
+      }
+      if (e == 'customer@nagel.com' && password == 'customer123') {
+        return const AuthUser(
+          name: 'Demo Customer',
+          email: 'customer@nagel.com',
+          phone: '0129876543',
+          role: AuthRoles.customer,
+        );
+      }
+      return null;
+    };
   });
 
   tearDown(() {
+    AuthService.loginOverride = null;
     AuthService.logout();
   });
 
