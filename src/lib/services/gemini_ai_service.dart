@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:google_generative_ai/google_generative_ai.dart';
@@ -5,6 +6,7 @@ import 'package:google_generative_ai/google_generative_ai.dart';
 import '../models/design_request.dart';
 import '../models/design_recommendation.dart';
 import 'ai_service.dart';
+import 'gemini_price_logic.dart';
 
 class GeminiConfig {
   static const String apiKey =
@@ -18,23 +20,79 @@ class GeminiConfig {
 }
 
 class GeminiAiService implements AiService {
-  GeminiAiService()
-      : _model = GenerativeModel(
+  /// [generateText], [apiKey], [timeout] and [retryDelay] are only for
+  /// tests. The app uses the plain GeminiAiService().
+  GeminiAiService({
+    Future<String?> Function(String prompt)? generateText,
+    String? apiKey,
+    this.timeout = const Duration(seconds: 15),
+    this.retryDelay = const Duration(seconds: 2),
+  })  : _apiKey = apiKey ?? GeminiConfig.apiKey,
+        _generateOverride = generateText,
+        _model = GenerativeModel(
           model: GeminiConfig.model,
-          apiKey: GeminiConfig.apiKey,
+          apiKey: apiKey ?? GeminiConfig.apiKey,
         );
 
   final GenerativeModel _model;
+  final String _apiKey;
+  final Future<String?> Function(String prompt)? _generateOverride;
+  final Duration timeout;
+  final Duration retryDelay;
 
+  /// FR-09: Returns a price range from Gemini.
+  /// Any failure is thrown as [AiException]. The screen then shows
+  /// the base price (offline fallback).
   @override
   Future<PriceEstimate> estimatePrice(
     PriceRequest request,
   ) async {
-    return PriceEstimate(
-      min: request.basePrice,
-      max: request.basePrice + 10,
-      note: 'Gemini price estimation coming soon.',
+    if (_apiKey.isEmpty) {
+      throw const AiException('The AI key is not set.');
+    }
+    final text = await _askGemini(buildPricePrompt(request));
+    return parsePriceReply(text, request.basePrice);
+  }
+
+  Future<String?> _generate(String prompt) async {
+    final override = _generateOverride;
+    if (override != null) return override(prompt);
+    final response = await _model.generateContent(
+      [Content.text(prompt)],
     );
+    return response.text;
+  }
+
+  /// One call with a 15 s timeout. If Gemini says "too many requests",
+  /// wait, then try one more time.
+  Future<String> _askGemini(String prompt, {bool retry = true}) async {
+    try {
+      final text = await _generate(prompt).timeout(timeout);
+      if (text == null || text.trim().isEmpty) {
+        throw const AiException('The AI gave an empty answer.');
+      }
+      return text;
+    } on AiException {
+      rethrow;
+    } on TimeoutException {
+      throw const AiException('The AI took too long to answer.');
+    } catch (e) {
+      final message = e.toString().toLowerCase();
+      final busy = message.contains('429') ||
+          message.contains('quota') ||
+          message.contains('resource_exhausted');
+      if (busy && retry) {
+        await Future<void>.delayed(retryDelay);
+        return _askGemini(prompt, retry: false);
+      }
+      if (busy) {
+        throw const AiException('The AI is busy. Please try again later.');
+      }
+      if (message.contains('api key')) {
+        throw const AiException('The AI key is not valid.');
+      }
+      throw const AiException('Cannot reach the AI. Check the internet.');
+    }
   }
 
   @override
