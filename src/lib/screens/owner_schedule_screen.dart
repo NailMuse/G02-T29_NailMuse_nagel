@@ -25,11 +25,28 @@ class OwnerScheduleScreen extends StatelessWidget {
   final bool embedded;
 
   static const List<String> _days = [
-    'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun',
+    'Mon',
+    'Tue',
+    'Wed',
+    'Thu',
+    'Fri',
+    'Sat',
+    'Sun',
   ];
+
   static const List<String> _months = [
-    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
   ];
 
   static String _dateText(DateTime d) =>
@@ -53,102 +70,191 @@ class OwnerScheduleScreen extends StatelessWidget {
       }
     });
 
-    // Sort by date and time (earliest first).
-    final appointments = List<AppointmentModel>.from(app.appointments)
+    final now = DateTime.now();
+    final allAppointments = List<AppointmentModel>.from(app.appointments);
+
+    // UPCOMING:
+    // Appointment date has not passed AND appointment is not completed.
+    final upcomingAppointments = allAppointments
+        .where(
+          (a) =>
+              !a.appointmentDateTime.isBefore(now) &&
+              a.appointmentStatus.toLowerCase() !=
+                  AppointmentStatus.completed.toLowerCase(),
+        )
+        .toList()
       ..sort(
-        (a, b) => a.appointmentDateTime.compareTo(b.appointmentDateTime),
+        (a, b) =>
+            a.appointmentDateTime.compareTo(b.appointmentDateTime),
       );
 
-    final activeCount = appointments
+    // PAST:
+    // Appointment date has passed OR appointment is completed.
+    final pastAppointments = allAppointments
+        .where(
+          (a) =>
+              a.appointmentDateTime.isBefore(now) ||
+              a.appointmentStatus.toLowerCase() ==
+                  AppointmentStatus.completed.toLowerCase(),
+        )
+        .toList()
+      ..sort(
+        (a, b) =>
+            b.appointmentDateTime.compareTo(a.appointmentDateTime),
+      );
+
+    // Preserve the existing booking count.
+    final activeCount = allAppointments
         .where((a) => !_isClosed(a.appointmentStatus))
         .length;
 
     final lowStock = app.inventory.where((i) => i.isLowStock).toList();
 
-    return Scaffold(
-      backgroundColor: ivoryMist,
-      appBar: AppBar(
-        backgroundColor: nightBordeaux,
-        foregroundColor: Colors.white,
-        centerTitle: true,
-        title: const Text('My schedule'),
-        actions: const [OwnerActions()],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text('Today: ${_dateText(DateTime.now())}'),
-              Text(
-                activeCount == 1 ? '1 booking' : '$activeCount bookings',
-              ),
-            ],
+    Widget appointmentList(
+      List<AppointmentModel> appointments, {
+      required bool readOnly,
+      required String emptyMessage,
+    }) {
+      if (appointments.isEmpty) {
+        return Center(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 32),
+            child: Text(
+              emptyMessage,
+              textAlign: TextAlign.center,
+            ),
           ),
-          const SizedBox(height: 12),
-          if (appointments.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 32),
-              child: Text(
-                'No bookings yet.\nWhen a customer books, it shows here.',
-                textAlign: TextAlign.center,
-              ),
-            )
-          else
-            for (final appt in appointments) ...[
-              _AppointmentCard(
-                appointment: appt,
-                dateText: _dateText(appt.appointmentDateTime),
-                timeText: _timeText(appt.appointmentDateTime),
-              ),
-              const SizedBox(height: 10),
-            ],
-          const SizedBox(height: 6),
-          if (lowStock.isNotEmpty)
-            InkWell(
-              onTap: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Open the Inventory tab to restock.'),
+        );
+      }
+
+      return ListView.separated(
+        padding: const EdgeInsets.only(top: 12, bottom: 8),
+        itemCount: appointments.length,
+        separatorBuilder: (context, index) =>
+            const SizedBox(height: 10),
+        itemBuilder: (context, index) {
+          final appt = appointments[index];
+
+          return _AppointmentCard(
+            appointment: appt,
+            dateText: _dateText(appt.appointmentDateTime),
+            timeText: _timeText(appt.appointmentDateTime),
+            readOnly: readOnly,
+          );
+        },
+      );
+    }
+
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
+        backgroundColor: ivoryMist,
+        appBar: AppBar(
+          backgroundColor: nightBordeaux,
+          foregroundColor: Colors.white,
+          centerTitle: true,
+          title: const Text('My schedule'),
+          actions: const [OwnerActions()],
+        ),
+        body: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text('Today: ${_dateText(DateTime.now())}'),
+                  Text(
+                    activeCount == 1
+                        ? '1 booking'
+                        : '$activeCount bookings',
                   ),
-                );
-              },
-              borderRadius: BorderRadius.circular(12),
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: coolHorizon,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                ],
+              ),
+
+              const SizedBox(height: 12),
+
+              const TabBar(
+                labelColor: nightBordeaux,
+                unselectedLabelColor: Colors.black54,
+                indicatorColor: nightBordeaux,
+                tabs: [
+                  Tab(text: 'Upcoming'),
+                  Tab(text: 'Past'),
+                ],
+              ),
+
+              Expanded(
+                child: TabBarView(
                   children: [
-                    Text(
-                      lowStock.length == 1
-                          ? 'Low stock: ${lowStock.first.itemName} '
-                              '(${lowStock.first.itemQuantity} left)'
-                          : 'Low stock: ${lowStock.first.itemName} '
-                              '(${lowStock.first.itemQuantity} left) '
-                              'and ${lowStock.length - 1} more',
-                      style: const TextStyle(
-                        color: nightBordeaux,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                      ),
+                    appointmentList(
+                      upcomingAppointments,
+                      readOnly: false,
+                      emptyMessage:
+                          'No upcoming appointments.\nNew bookings will appear here.',
                     ),
-                    const SizedBox(height: 6),
-                    const Text(
-                      'Open the Inventory tab to restock',
-                      style: TextStyle(color: nightBordeaux, fontSize: 12),
+                    appointmentList(
+                      pastAppointments,
+                      readOnly: true,
+                      emptyMessage: 'No past appointments yet.',
                     ),
                   ],
                 ),
               ),
-            ),
-          const SizedBox(height: 16),
-        ],
+
+              // Existing low-stock inventory banner.
+              if (lowStock.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                InkWell(
+                  onTap: () {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text(
+                          'Open the Inventory tab to restock.',
+                        ),
+                      ),
+                    );
+                  },
+                  borderRadius: BorderRadius.circular(12),
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: coolHorizon,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          lowStock.length == 1
+                              ? 'Low stock: ${lowStock.first.itemName} '
+                                  '(${lowStock.first.itemQuantity} left)'
+                              : 'Low stock: ${lowStock.first.itemName} '
+                                  '(${lowStock.first.itemQuantity} left) '
+                                  'and ${lowStock.length - 1} more',
+                          style: const TextStyle(
+                            color: nightBordeaux,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        const Text(
+                          'Open the Inventory tab to restock',
+                          style: TextStyle(
+                            color: nightBordeaux,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -163,47 +269,65 @@ class _AppointmentCard extends StatelessWidget {
   final AppointmentModel appointment;
   final String dateText;
   final String timeText;
+  final bool readOnly;
 
   const _AppointmentCard({
     required this.appointment,
     required this.dateText,
     required this.timeText,
+    this.readOnly = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final status = appointment.appointmentStatus.toLowerCase();
-    final closed = status == AppointmentStatus.cancelled ||
-        status == 'rejected';
+
+    final closed =
+        status == AppointmentStatus.cancelled || status == 'rejected';
+
     final confirmed = status == AppointmentStatus.confirmed;
+    final completed = status == AppointmentStatus.completed;
+
     final provider = context.read<AppProvider>();
+
     final note = context.watch<AppProvider>().ownerNoteFor(
       appointment.appointmentId,
     );
+
     final receipt = context.watch<AppProvider>().receiptFor(
       appointment.appointmentId,
     );
+
     final deposit = context.watch<AppProvider>().depositFor(
       appointment.appointmentId,
     );
 
-    final depositAmount = deposit?.depositAmount ??
-        DepositModel.calculateMinimumDeposit(appointment.servicePrice ?? 0);
-    final depositStatus = deposit?.depositStatus ??
+    final depositAmount =
+        deposit?.depositAmount ??
+        DepositModel.calculateMinimumDeposit(
+          appointment.servicePrice ?? 0,
+        );
+
+    final depositStatus =
+        deposit?.depositStatus ??
         (appointment.depositPaid
             ? DepositStatus.verified
             : DepositStatus.pending);
+
     final isDepositVerified =
         appointment.depositPaid || depositStatus == DepositStatus.verified;
+
     final isDepositForfeited = depositStatus == DepositStatus.forfeited;
 
     final statusLabel = status == AppointmentStatus.cancelled
         ? 'Cancelled by customer'
         : status == 'rejected'
             ? 'Rejected'
-            : confirmed
-                ? 'Confirmed'
-                : 'Pending';
+            : completed
+                ? 'Completed'
+                : confirmed
+                    ? 'Confirmed'
+                    : 'Pending';
 
     final depositChipText = isDepositForfeited
         ? 'Deposit forfeited'
@@ -251,11 +375,15 @@ class _AppointmentCard extends StatelessWidget {
               _chip(depositChipText),
             ],
           ),
+
           const SizedBox(height: 6),
+
           Text(
-            'Status: $statusLabel | Deposit (20%): RM ${depositAmount.toStringAsFixed(2)}',
+            'Status: $statusLabel | Deposit (20%): '
+            'RM ${depositAmount.toStringAsFixed(2)}',
             style: const TextStyle(fontSize: 12),
           ),
+
           if (receipt.isNotEmpty) ...[
             const SizedBox(height: 4),
             Text(
@@ -263,6 +391,7 @@ class _AppointmentCard extends StatelessWidget {
               style: const TextStyle(fontSize: 12),
             ),
           ],
+
           if (note.isNotEmpty) ...[
             const SizedBox(height: 4),
             Text(
@@ -270,7 +399,10 @@ class _AppointmentCard extends StatelessWidget {
               style: const TextStyle(fontSize: 12),
             ),
           ],
-          if (!closed) ...[
+
+          // Past appointments are read-only.
+          // Existing actions remain available for upcoming appointments.
+          if (!readOnly && !closed && !completed) ...[
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
@@ -284,6 +416,7 @@ class _AppointmentCard extends StatelessWidget {
                     AppointmentStatus.confirmed,
                   ),
                 ),
+
                 _actionButton(
                   label: 'Reject',
                   selected: false,
@@ -292,26 +425,48 @@ class _AppointmentCard extends StatelessWidget {
                     'Rejected',
                   ),
                 ),
+
                 _actionButton(
                   label: note.isEmpty ? 'Add note' : 'Edit note',
                   selected: false,
                   onPressed: () => _editNote(context, provider, note),
                 ),
+
                 if (!isDepositVerified && !isDepositForfeited)
                   _actionButton(
                     label: 'Mark deposit paid',
                     selected: false,
-                    onPressed: () => provider.markDepositPaid(
-                      appointment.appointmentId,
-                    ),
+                    onPressed: () =>
+                        provider.markDepositPaid(appointment.appointmentId),
                   ),
+
                 if (!isDepositForfeited)
                   _actionButton(
                     label: 'Forfeit deposit',
                     selected: false,
-                    onPressed: () => provider.forfeitDeposit(
-                      appointment.appointmentId,
-                    ),
+                    onPressed: () =>
+                        provider.forfeitDeposit(appointment.appointmentId),
+                  ),
+
+                // Mark as Done appears for every confirmed appointment.
+                if (confirmed)
+                  _actionButton(
+                    label: 'Mark as Done',
+                    selected: false,
+                    onPressed: () {
+                      provider.updateAppointmentStatus(
+                        appointment.appointmentId,
+                        AppointmentStatus.completed,
+                      );
+
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Appointment marked as completed.',
+                          ),
+                        ),
+                      );
+                    },
                   ),
               ],
             ),
@@ -321,7 +476,7 @@ class _AppointmentCard extends StatelessWidget {
     );
   }
 
-  // FR-12: the owner writes a private note for this appointment.
+  // FR-12: The owner writes a private note for this appointment.
   Future<void> _editNote(
     BuildContext context,
     AppProvider provider,
@@ -348,12 +503,17 @@ class _AppointmentCard extends StatelessWidget {
             child: const Text('Cancel'),
           ),
           FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, controller.text),
+            onPressed: () => Navigator.pop(
+              dialogContext,
+              controller.text,
+            ),
             child: const Text('Save'),
           ),
         ],
       ),
     );
+
+    controller.dispose();
 
     if (saved != null) {
       provider.setOwnerNote(appointment.appointmentId, saved);
@@ -370,7 +530,10 @@ class _AppointmentCard extends StatelessWidget {
       ),
       child: Text(
         text,
-        style: const TextStyle(fontSize: 12, color: nightBordeaux),
+        style: const TextStyle(
+          fontSize: 12,
+          color: nightBordeaux,
+        ),
       ),
     );
   }
