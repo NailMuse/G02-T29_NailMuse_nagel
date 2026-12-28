@@ -98,6 +98,7 @@ class MySlotScreen extends StatelessWidget {
     final hm = parts[0].split(':');
     var hour = int.parse(hm[0]);
     final minute = int.parse(hm[1]);
+
     if (parts[1] == 'pm' && hour != 12) hour += 12;
     if (parts[1] == 'am' && hour == 12) hour = 0;
 
@@ -115,7 +116,7 @@ class MySlotScreen extends StatelessWidget {
     );
   }
 
-  // UI-07b Late cancellation warning (same design as the wireframe).
+  // UI-07b Late cancellation warning.
   Widget _lateCancelDialog(BuildContext dialogContext, double deposit) {
     const bordeaux = Color(0xFF5B0015);
     const errorRed = Color(0xFFC62828);
@@ -209,8 +210,7 @@ class MySlotScreen extends StatelessWidget {
     );
   }
 
-  // UI-07b: a cancel less than 48 hours before the appointment
-  // shows the Late Cancellation pop-up (the deposit is not returned).
+  // Cancel a booking.
   Future<void> _askCancel(
     BuildContext context,
     AppointmentModel appt,
@@ -219,7 +219,6 @@ class MySlotScreen extends StatelessWidget {
         appt.appointmentDateTime.difference(DateTime.now()).inHours;
     final isLate = hoursLeft < 48;
 
-    // Deposit is at least 20% of the service price (FR-11).
     final deposit =
         DepositModel.calculateMinimumDeposit(appt.servicePrice ?? 0);
 
@@ -254,10 +253,12 @@ class MySlotScreen extends StatelessWidget {
     }
   }
 
+  // Format appointment date and time.
   static String _formatDateTime(DateTime dt) {
     final hour12 = dt.hour % 12 == 0 ? 12 : dt.hour % 12;
     final minute = dt.minute.toString().padLeft(2, '0');
     final period = dt.hour >= 12 ? 'PM' : 'AM';
+
     return '${dt.day}/${dt.month}/${dt.year} $hour12:$minute $period';
   }
 
@@ -266,7 +267,7 @@ class MySlotScreen extends StatelessWidget {
     final appProvider = context.watch<AppProvider>();
     final allAppointments = appProvider.appointments;
 
-    // FR-06: Safely mark confirmed bookings within 24 hours as reminded.
+    // FR-06: Trigger reminders for confirmed bookings within 24 hours.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (context.mounted) {
         context.read<AppProvider>().checkAndTriggerReminders();
@@ -276,6 +277,7 @@ class MySlotScreen extends StatelessWidget {
     // Each customer sees only their own bookings.
     // The owner (viewing as customer) sees all. A guest sees none.
     final user = AuthService.currentUser;
+
     final List<AppointmentModel> appointments = user == null
         ? <AppointmentModel>[]
         : user.isOwner
@@ -284,11 +286,202 @@ class MySlotScreen extends StatelessWidget {
                 .where((a) => a.customerId == user.email)
                 .toList();
 
-    final reminders = appProvider.upcomingRemindersFor(appointments);
+    // FR-13: Separate appointments by their scheduled date and time.
+    final now = DateTime.now();
+
+    final upcomingAppointments = appointments
+        .where((appt) => !appt.appointmentDateTime.isBefore(now))
+        .toList()
+      ..sort(
+        (a, b) => a.appointmentDateTime.compareTo(b.appointmentDateTime),
+      );
+
+    final pastAppointments = appointments
+        .where((appt) => appt.appointmentDateTime.isBefore(now))
+        .toList()
+      ..sort(
+        (a, b) => b.appointmentDateTime.compareTo(a.appointmentDateTime),
+      );
+
+    // FR-06 reminders are only shown in the Upcoming tab.
+    final reminders = appProvider.upcomingRemindersFor(upcomingAppointments);
 
     final bool isInsideDashboard =
         context.findAncestorWidgetOfExactType<CustomerDashboardScreen>() !=
             null;
+
+    // Build appointment list for either Upcoming or Past.
+    Widget buildAppointmentList(
+      List<AppointmentModel> visibleAppointments, {
+      required bool isPast,
+    }) {
+      if (visibleAppointments.isEmpty) {
+        return Center(
+          child: Text(
+            isPast
+                ? 'No past appointments yet.'
+                : 'No upcoming appointments.\nBook a service to get started.',
+            textAlign: TextAlign.center,
+          ),
+        );
+      }
+
+      return ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          // FR-06: Upcoming 24-hour reminder banner.
+          if (!isPast)
+            for (final reminder in reminders)
+              Container(
+                margin: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFDCE8F8),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFF5B0015)),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(
+                      Icons.notifications_active_outlined,
+                      color: Color(0xFF5B0015),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Appointment Reminder',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              color: Color(0xFF5B0015),
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            '${reminder.serviceName ?? 'Nail Appointment'} '
+                            'on ${_formatDateTime(reminder.appointmentDateTime)}',
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+          // Appointment cards.
+          for (final appt in visibleAppointments)
+            Builder(
+              builder: (context) {
+                final currentProvider = context.watch<AppProvider>();
+
+                final deposit =
+                    currentProvider.depositFor(appt.appointmentId);
+
+                final isForfeited =
+                    deposit?.depositStatus == DepositStatus.forfeited;
+
+                final isVerified = appt.depositPaid ||
+                    deposit?.depositStatus == DepositStatus.verified;
+
+                final hasReceipt = currentProvider
+                    .receiptFor(appt.appointmentId)
+                    .isNotEmpty;
+
+                final String depositLabel = isForfeited
+                    ? 'Deposit Forfeited (Cancelled < 48h)'
+                    : isVerified
+                        ? 'Deposit Verified'
+                        : hasReceipt
+                            ? 'Receipt sent. Waiting for the owner to check.'
+                            : 'Deposit Pending (RM ${DepositModel.calculateMinimumDeposit(appt.servicePrice ?? 0).toStringAsFixed(2)})';
+
+                final Color depositColor = isForfeited
+                    ? Colors.red
+                    : isVerified
+                        ? Colors.green
+                        : Colors.orange;
+
+                return Card(
+                  margin: const EdgeInsets.only(bottom: 12),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              appt.customerName,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            Chip(
+                              backgroundColor: const Color(0xFFDCE8F8),
+                              label: Text(
+                                appt.appointmentStatus,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Text(appt.customerPhone),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Appointment: ${_formatDateTime(appt.appointmentDateTime)}',
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          depositLabel,
+                          style: TextStyle(
+                            color: depositColor,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        if (appt.designNotes != null &&
+                            appt.designNotes!.isNotEmpty) ...[
+                          const SizedBox(height: 12),
+                          Text('Notes: ${appt.designNotes}'),
+                        ],
+
+                        // Past appointments are read-only history.
+                        if (!isPast &&
+                            appt.appointmentStatus.toLowerCase() !=
+                                AppointmentStatus.cancelled &&
+                            appt.appointmentStatus.toLowerCase() !=
+                                'rejected') ...[
+                          const SizedBox(height: 12),
+                          Wrap(
+                            spacing: 8,
+                            children: [
+                              OutlinedButton(
+                                onPressed: () =>
+                                    _askReschedule(context, appt),
+                                child: const Text('Reschedule'),
+                              ),
+                              OutlinedButton(
+                                onPressed: () => _askCancel(context, appt),
+                                child: const Text('Cancel'),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+        ],
+      );
+    }
 
     return Scaffold(
       appBar: AppBar(
@@ -301,155 +494,32 @@ class MySlotScreen extends StatelessWidget {
                 textAlign: TextAlign.center,
               ),
             )
-          : ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                // FR-06: Upcoming 24-hour reminder banner for confirmed bookings.
-                for (final reminder in reminders)
-                  Container(
-                    margin: const EdgeInsets.only(bottom: 12),
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFDCE8F8),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xFF5B0015)),
-                    ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+          : DefaultTabController(
+              length: 2,
+              child: Column(
+                children: [
+                  const TabBar(
+                    tabs: [
+                      Tab(text: 'Upcoming'),
+                      Tab(text: 'Past'),
+                    ],
+                  ),
+                  Expanded(
+                    child: TabBarView(
                       children: [
-                        const Icon(
-                          Icons.notifications_active_outlined,
-                          color: Color(0xFF5B0015),
+                        buildAppointmentList(
+                          upcomingAppointments,
+                          isPast: false,
                         ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'Appointment Reminder',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  color: Color(0xFF5B0015),
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                '${reminder.serviceName ?? 'Nail Appointment'} '
-                                'on ${_formatDateTime(reminder.appointmentDateTime)}',
-                              ),
-                            ],
-                          ),
+                        buildAppointmentList(
+                          pastAppointments,
+                          isPast: true,
                         ),
                       ],
                     ),
                   ),
-
-                // Customer appointment cards.
-                for (final appt in appointments) ...[
-                  Builder(
-                    builder: (context) {
-                      final deposit = context
-                          .watch<AppProvider>()
-                          .depositFor(appt.appointmentId);
-                      final isForfeited =
-                          deposit?.depositStatus == DepositStatus.forfeited;
-                      final isVerified = appt.depositPaid ||
-                          deposit?.depositStatus == DepositStatus.verified;
-                      final hasReceipt = context
-                          .watch<AppProvider>()
-                          .receiptFor(appt.appointmentId)
-                          .isNotEmpty;
-
-                      final String depositLabel = isForfeited
-                          ? 'Deposit Forfeited (Cancelled < 48h)'
-                          : isVerified
-                              ? 'Deposit Verified'
-                              : hasReceipt
-                                  ? 'Receipt sent. Waiting for the owner to check.'
-                                  : 'Deposit Pending (RM ${DepositModel.calculateMinimumDeposit(appt.servicePrice ?? 0).toStringAsFixed(2)})';
-
-                      final Color depositColor = isForfeited
-                          ? Colors.red
-                          : isVerified
-                              ? Colors.green
-                              : Colors.orange;
-
-                      return Card(
-                        margin: const EdgeInsets.only(bottom: 12),
-                        child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Text(
-                                    appt.customerName,
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                  Chip(
-                                    backgroundColor: const Color(0xFFDCE8F8),
-                                    label: Text(
-                                      appt.appointmentStatus,
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 8),
-                              Text(appt.customerPhone),
-                              const SizedBox(height: 8),
-                              Text(
-                                'Appointment: ${_formatDateTime(appt.appointmentDateTime)}',
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                depositLabel,
-                                style: TextStyle(
-                                  color: depositColor,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              if (appt.designNotes != null &&
-                                  appt.designNotes!.isNotEmpty) ...[
-                                const SizedBox(height: 12),
-                                Text('Notes: ${appt.designNotes}'),
-                              ],
-                              const SizedBox(height: 12),
-                              if (appt.appointmentStatus.toLowerCase() !=
-                                      AppointmentStatus.cancelled &&
-                                  appt.appointmentStatus.toLowerCase() !=
-                                      'rejected')
-                                Wrap(
-                                  spacing: 8,
-                                  children: [
-                                    OutlinedButton(
-                                      onPressed: () =>
-                                          _askReschedule(context, appt),
-                                      child: const Text('Reschedule'),
-                                    ),
-                                    OutlinedButton(
-                                      onPressed: () =>
-                                          _askCancel(context, appt),
-                                      child: const Text('Cancel'),
-                                    ),
-                                  ],
-                                ),
-                            ],
-                          ),
-                        ),
-                      );
-                    },
-                  ),
                 ],
-              ],
+              ),
             ),
       bottomNavigationBar: isInsideDashboard
           ? null
@@ -459,6 +529,7 @@ class MySlotScreen extends StatelessWidget {
               selectedIndex: 1,
               onDestinationSelected: (index) {
                 if (index == 1) return;
+
                 Navigator.pushAndRemoveUntil(
                   context,
                   MaterialPageRoute(
